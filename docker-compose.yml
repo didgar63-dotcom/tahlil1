@@ -1,0 +1,45 @@
+version: "3.9"
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: didgar
+      POSTGRES_PASSWORD: didgarpass
+      POSTGRES_DB: didgardb
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+  app:
+    build: ./app
+    depends_on:
+      - postgres
+      - redis
+    environment:
+      DATABASE_URL: postgresql+psycopg2://didgar:didgarpass@postgres:5432/didgardb
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: change_me_long_random
+      CORS_ORIGINS: "*"
+    ports:
+      - "8080:8080"
+
+  worker:
+    build: ./worker
+    depends_on:
+      - postgres
+      - redis
+    environment:
+      DATABASE_URL: postgresql+psycopg2://didgar:didgarpass@postgres:5432/didgardb
+      REDIS_URL: redis://redis:6379/0
+      SENTIMENT_MODEL: HooshvareLab/bert-fa-base-uncased-sentiment
+      FALLBACK_ENABLED: "1"
+
+volumes:
+  pgdata:
